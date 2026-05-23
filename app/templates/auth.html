@@ -1,0 +1,284 @@
+{% extends "base.html" %}
+
+{% block title %}OmniCart - Portal{% endblock %}
+
+{% block extra_css %}
+<style>
+    .auth-wrapper {
+        min-height: 70vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+    }
+    
+    .auth-container {
+        width: 100%;
+        max-width: 450px;
+        position: relative;
+        z-index: 10;
+    }
+    
+    .auth-card {
+        padding: 2.5rem;
+    }
+    
+    .auth-header {
+        text-align: center;
+        margin-bottom: 2rem;
+    }
+    
+    .auth-header h2 {
+        font-size: 2rem;
+        background: var(--primary-grad);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        margin-bottom: 0.5rem;
+    }
+    
+    .auth-tabs {
+        display: flex;
+        background: rgba(255, 255, 255, 0.05);
+        padding: 0.25rem;
+        border-radius: 10px;
+        margin-bottom: 2rem;
+        border: 1px solid var(--border-glass);
+    }
+    
+    .auth-tab {
+        flex: 1;
+        background: transparent;
+        border: none;
+        color: var(--text-muted);
+        padding: 0.6rem;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: 600;
+        transition: var(--transition-smooth);
+        text-align: center;
+    }
+    
+    .auth-tab.active {
+        background: rgba(255, 255, 255, 0.08);
+        color: var(--text-main);
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+    }
+    
+    .auth-form {
+        display: none;
+    }
+    
+    .auth-form.active {
+        display: block;
+    }
+    
+    .role-selection {
+        display: flex;
+        gap: 1rem;
+        margin-top: 0.5rem;
+    }
+    
+    .role-option {
+        flex: 1;
+        position: relative;
+    }
+    
+    .role-option input {
+        position: absolute;
+        opacity: 0;
+        cursor: pointer;
+    }
+    
+    .role-label {
+        display: block;
+        text-align: center;
+        padding: 0.6rem;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid var(--border-glass);
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: 500;
+        font-size: 0.9rem;
+        color: var(--text-muted);
+        transition: var(--transition-smooth);
+    }
+    
+    .role-option input:checked + .role-label {
+        border-color: #8a2be2;
+        background: rgba(138, 43, 226, 0.2);
+        color: var(--text-main);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+    <div class="auth-container">
+        <div class="card auth-card">
+            
+            <div class="auth-header">
+                <h2>Welcome to OmniCart</h2>
+                <p style="color: var(--text-muted);">Sign in or create an account to start shopping.</p>
+            </div>
+            
+            <div class="auth-tabs">
+                <button class="auth-tab active" onclick="switchTab('login')">Log In</button>
+                <button class="auth-tab" onclick="switchTab('register')">Register</button>
+            </div>
+            
+            <!-- Login Form -->
+            <form id="login-form" class="auth-form active" onsubmit="handleLogin(event)">
+                <div class="form-group">
+                    <label for="login-email">Email Address</label>
+                    <input type="email" id="login-email" class="form-control" placeholder="you@example.com" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="login-password">Password</label>
+                    <input type="password" id="login-password" class="form-control" placeholder="••••••••" required>
+                </div>
+                
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">
+                    Sign In
+                    <i data-feather="arrow-right" style="width: 18px; height: 18px;"></i>
+                </button>
+            </form>
+            
+            <!-- Register Form -->
+            <form id="register-form" class="auth-form" onsubmit="handleRegister(event)">
+                <div class="form-group">
+                    <label for="reg-name">Full Name</label>
+                    <input type="text" id="reg-name" class="form-control" placeholder="John Doe" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="reg-email">Email Address</label>
+                    <input type="email" id="reg-email" class="form-control" placeholder="you@example.com" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="reg-password">Password</label>
+                    <input type="password" id="reg-password" class="form-control" placeholder="Min. 6 characters" required>
+                </div>
+                
+                <div class="form-group">
+                    <label>I want to join as:</label>
+                    <div class="role-selection">
+                        <div class="role-option">
+                            <input type="radio" id="role-buyer" name="role" value="buyer" checked>
+                            <label for="role-buyer" class="role-label">Buyer</label>
+                        </div>
+                        <div class="role-option">
+                            <input type="radio" id="role-seller" name="role" value="seller">
+                            <label for="role-seller" class="role-label">Seller</label>
+                        </div>
+                    </div>
+                </div>
+                
+                <button type="submit" class="btn btn-accent" style="width: 100%; margin-top: 1.5rem;">
+                    Create Account
+                    <i data-feather="user-plus" style="width: 18px; height: 18px;"></i>
+                </button>
+            </form>
+            
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // URL param configuration on load
+    window.addEventListener('load', () => {
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get('register') === 'true') {
+            switchTab('register');
+        }
+    });
+
+    function switchTab(tab) {
+        // Toggle tabs active class
+        const tabs = document.querySelectorAll('.auth-tab');
+        if (tab === 'login') {
+            tabs[0].classList.add('active');
+            tabs[1].classList.remove('active');
+            document.getElementById('login-form').classList.add('active');
+            document.getElementById('register-form').classList.remove('active');
+        } else {
+            tabs[0].classList.remove('active');
+            tabs[1].classList.add('active');
+            document.getElementById('login-form').classList.remove('active');
+            document.getElementById('register-form').classList.add('active');
+        }
+    }
+
+    async function handleLogin(e) {
+        e.preventDefault();
+        const email = document.getElementById('login-email').value;
+        const password = document.getElementById('login-password').value;
+        
+        try {
+            // Using standard OAuth2 form payload
+            const formData = new URLSearchParams();
+            formData.append('username', email);
+            formData.append('password', password);
+            
+            const response = await fetch('/api/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: formData
+            });
+            
+            const data = await response.json();
+            
+            if (response.ok) {
+                showToast('Welcome back! Logging you in...');
+                setTimeout(() => {
+                    window.location.href = '/';
+                }, 1000);
+            } else {
+                showToast(data.detail || 'Login failed', 'error');
+            }
+        } catch (err) {
+            console.error(err);
+            showToast('Network error, please try again.', 'error');
+        }
+    }
+
+    async function handleRegister(e) {
+        e.preventDefault();
+        const name = document.getElementById('reg-name').value;
+        const email = document.getElementById('reg-email').value;
+        const password = document.getElementById('reg-password').value;
+        const role = document.querySelector('input[name="role"]:checked').value;
+        
+        try {
+            const response = await fetch('/api/auth/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    email: email,
+                    password: password,
+                    full_name: name,
+                    role: role
+                })
+            });
+            
+            const data = await response.json();
+            
+            if (response.ok) {
+                showToast('Registration successful! Please log in.');
+                // Switch to login tab and fill email
+                switchTab('login');
+                document.getElementById('login-email').value = email;
+                document.getElementById('login-password').value = '';
+            } else {
+                showToast(data.detail || 'Registration failed', 'error');
+            }
+        } catch (err) {
+            console.error(err);
+            showToast('Network error, please try again.', 'error');
+        }
+    }
+</script>
+{% endblock %}

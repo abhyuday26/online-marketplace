@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}OmniCart - Next Gen Marketplace{% endblock %}</title>
+    
+    <!-- Global CSS -->
+    <link rel="stylesheet" href="/static/css/styles.css">
+    {% block extra_css %}{% endblock %}
+    
+    <!-- Feather Icons for modern vector icons -->
+    <script src="https://unpkg.com/feather-icons"></script>
+</head>
+<body>
+    <!-- Premium Header Navbar -->
+    <header>
+        <div class="nav-container">
+            <a href="/" class="logo">
+                <i data-feather="shopping-bag" style="stroke-width: 2.5; width: 28px; height: 28px;"></i>
+                OmniCart
+            </a>
+            
+            <nav class="nav-links">
+                <a href="/" class="nav-item {% if active_page == 'shop' %}active{% endif %}">Shop</a>
+                
+                {% if user %}
+                    <a href="/orders" class="nav-item {% if active_page == 'orders' %}active{% endif %}">My Orders</a>
+                    
+                    {% if user.role in ['seller', 'admin'] %}
+                        <a href="/seller" class="nav-item {% if active_page == 'seller' %}active{% endif %}">Seller Dashboard</a>
+                    {% endif %}
+                    
+                    <!-- Cart Indicator -->
+                    <button class="nav-item btn-glass btn" onclick="openCartDrawer()" style="padding: 0.4rem 0.8rem; border-radius: 8px;">
+                        <i data-feather="shopping-cart" style="width: 18px; height: 18px;"></i>
+                        <span id="cart-count" class="cart-badge">0</span>
+                    </button>
+                    
+                    <span class="user-greeting" style="color: var(--text-muted); font-size: 0.9rem; margin-left: 0.5rem;">
+                        Hi, <strong style="color: var(--text-main)">{{ user.full_name or user.email }}</strong>
+                    </span>
+                    
+                    <button onclick="logout()" class="btn btn-glass" style="padding: 0.4rem 0.8rem; font-size: 0.9rem;">
+                        <i data-feather="log-out" style="width: 16px; height: 16px;"></i>
+                    </button>
+                {% else %}
+                    <a href="/auth" class="btn btn-glass" style="padding: 0.5rem 1rem;">Log In</a>
+                    <a href="/auth?register=true" class="btn btn-primary" style="padding: 0.5rem 1rem;">Sign Up</a>
+                {% endif %}
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Dynamic Section -->
+    <main class="main-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Global Footer -->
+    <footer>
+        <p>&copy; 2026 OmniCart Inc. Built with FastAPI & Modern Design. All rights reserved.</p>
+    </footer>
+
+    <!-- Toast Notifications Container -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- Global Javascript Helpers -->
+    <script>
+        // Initialize Feather icons
+        feather.replace();
+
+        // Toast notifications utility
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            
+            const icon = type === 'success' ? 'check-circle' : 'alert-circle';
+            toast.innerHTML = `
+                <i data-feather="${icon}" style="width: 20px; height: 20px;"></i>
+                <span>${message}</span>
+            `;
+            
+            container.appendChild(toast);
+            feather.replace();
+
+            // Auto-remove after 4 seconds
+            setTimeout(() => {
+                toast.style.animation = 'fadeOut 0.5s ease-out forwards';
+                setTimeout(() => {
+                    toast.remove();
+                }, 500);
+            }, 3500);
+        }
+
+        // Global logout function
+        async function logout() {
+            try {
+                const response = await fetch('/api/auth/logout', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                if (response.ok) {
+                    showToast('Logged out successfully');
+                    setTimeout(() => {
+                        window.location.href = '/';
+                    }, 1000);
+                } else {
+                    showToast('Logout failed', 'error');
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('An error occurred during logout', 'error');
+            }
+        }
+    </script>
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

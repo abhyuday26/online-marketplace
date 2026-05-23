@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+
+{% block title %}OmniCart - My Orders{% endblock %}
+
+{% block extra_css %}
+<style>
+    .orders-container {
+        max-width: 1000px;
+        margin: 0 auto;
+    }
+    
+    .order-card {
+        margin-bottom: 2rem;
+        padding: 2rem;
+    }
+    
+    .order-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 1px solid var(--border-glass);
+        padding-bottom: 1.25rem;
+        margin-bottom: 1.5rem;
+    }
+    
+    .order-date-price {
+        display: flex;
+        gap: 2rem;
+    }
+    
+    .status-badge {
+        display: inline-block;
+        padding: 0.4rem 1rem;
+        border-radius: 20px;
+        font-size: 0.85rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        border: 1px solid transparent;
+    }
+    
+    .status-badge.paid {
+        background: rgba(0, 242, 254, 0.15);
+        color: #00f2fe;
+        border-color: rgba(0, 242, 254, 0.3);
+    }
+    .status-badge.pending {
+        background: rgba(255, 140, 0, 0.15);
+        color: #ff8c00;
+        border-color: rgba(255, 140, 0, 0.3);
+    }
+    .status-badge.delivered {
+        background: rgba(46, 213, 115, 0.15);
+        color: #2ed573;
+        border-color: rgba(46, 213, 115, 0.3);
+    }
+    
+    .order-items-list {
+        display: flex;
+        flex-direction: column;
+        gap: 1.25rem;
+        margin-bottom: 1.5rem;
+    }
+    
+    .order-item-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    
+    .order-item-info {
+        display: flex;
+        gap: 1rem;
+        align-items: center;
+    }
+    
+    .order-item-img {
+        width: 50px;
+        height: 50px;
+        border-radius: 8px;
+        object-fit: cover;
+        border: 1px solid var(--border-glass);
+    }
+    
+    .order-shipping-dest {
+        font-size: 0.9rem;
+        color: var(--text-muted);
+        background: rgba(255, 255, 255, 0.02);
+        border: 1px solid var(--border-glass);
+        padding: 1rem;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="orders-container">
+    <h2 style="margin-bottom: 2rem; font-size: 2rem; background: var(--primary-grad); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Your Order History</h2>
+    
+    {% if not orders %}
+        <div class="card" style="text-align: center; padding: 4rem 2rem;">
+            <i data-feather="package" style="width: 64px; height: 64px; stroke-width: 1.5; color: var(--text-muted); margin-bottom: 1.5rem;"></i>
+            <h3 style="font-size: 1.5rem; margin-bottom: 0.5rem;">No orders found</h3>
+            <p style="color: var(--text-muted); margin-bottom: 2rem;">You haven't placed any orders yet. Head to the store to start shopping!</p>
+            <a href="/" class="btn btn-primary">Start Shopping</a>
+        </div>
+    {% else %}
+        {% for order in orders %}
+            <div class="card order-card">
+                <div class="order-header">
+                    <div class="order-date-price">
+                        <div>
+                            <span style="color: var(--text-muted); font-size: 0.85rem; display: block;">ORDER PLACED</span>
+                            <strong style="color: var(--text-main); font-size: 1rem;">{{ order.created_at.strftime('%B %d, %Y') }}</strong>
+                        </div>
+                        <div>
+                            <span style="color: var(--text-muted); font-size: 0.85rem; display: block;">TOTAL AMOUNT</span>
+                            <strong style="color: var(--text-main); font-size: 1rem;">₹{{ "%.2f"|format(order.total_amount) }}</strong>
+                        </div>
+                        <div>
+                            <span style="color: var(--text-muted); font-size: 0.85rem; display: block;">ORDER ID</span>
+                            <span style="color: var(--text-muted); font-size: 0.95rem;">#{{ order.id }}</span>
+                        </div>
+                    </div>
+                    <div>
+                        <span class="status-badge {{ order.status }}">{{ order.status }}</span>
+                    </div>
+                </div>
+                
+                <div class="order-items-list">
+                    {% for item in order.items %}
+                        <div class="order-item-row">
+                            <div class="order-item-info">
+                                {% if item.product.image_url %}
+                                    <img class="order-item-img" src="{{ item.product.image_url }}" alt="{{ item.product.title }}">
+                                {% else %}
+                                    <div class="order-item-img" style="background:#10101b; display:flex; justify-content:center; align-items:center;">
+                                        <i data-feather="image" style="width:20px; height:20px; color:var(--text-muted);"></i>
+                                    </div>
+                                {% endif %}
+                                <div>
+                                    <strong style="font-size: 1.05rem; display: block; margin-bottom: 0.25rem;">{{ item.product.title if item.product else "Deleted Product" }}</strong>
+                                    <span style="color: var(--text-muted); font-size: 0.9rem;">Qty: {{ item.quantity }} &bull; Price: ₹{{ "%.2f"|format(item.price_at_purchase) }} each</span>
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <!-- Option to write review if order is paid -->
+                                {% if order.status == 'paid' and item.product %}
+                                    <a href="/?open_modal={{ item.product_id }}" class="btn btn-glass" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;">
+                                        <i data-feather="edit-3" style="width: 14px; height: 14px;"></i>
+                                        Review Product
+                                    </a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+                
+                <div class="order-shipping-dest">
+                    <i data-feather="map-pin" style="width: 18px; height: 18px; color: var(--text-accent);"></i>
+                    <span>Shipped to: <strong>{{ order.shipping_address }}</strong></span>
+                </div>
+            </div>
+        {% endfor %}
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // If user clicked 'Review Product' from order history, we can auto-open details modal on home page
+    window.addEventListener('load', () => {
+        const urlParams = new URLSearchParams(window.location.search);
+        const openModalId = urlParams.get('open_modal');
+        if (openModalId) {
+            // Wait, we're on the /orders page. If we redirect to /?open_modal=X, the index.html can parse it.
+            // In index.html, we should add logic to auto-open product modal if query param is set.
+        }
+    });
+</script>
+{% endblock %}

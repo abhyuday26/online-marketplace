@@ -1,0 +1,346 @@
+{% extends "base.html" %}
+
+{% block title %}OmniCart - Seller Dashboard{% endblock %}
+
+{% block extra_css %}
+<style>
+    .seller-layout {
+        display: grid;
+        grid-template-columns: 1fr 400px;
+        gap: 2.5rem;
+    }
+    
+    @media (max-width: 1000px) {
+        .seller-layout {
+            grid-template-columns: 1fr;
+        }
+    }
+    
+    .metric-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.5rem;
+        margin-bottom: 2.5rem;
+    }
+    
+    .metric-card {
+        padding: 1.5rem;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+    
+    .metric-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .metric-icon.sales {
+        background: rgba(0, 242, 254, 0.15);
+        color: #00f2fe;
+    }
+    .metric-icon.revenue {
+        background: rgba(255, 0, 127, 0.15);
+        color: #ff007f;
+    }
+    
+    .sales-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 1rem;
+        font-size: 0.95rem;
+    }
+    
+    .sales-table th, .sales-table td {
+        padding: 1rem;
+        text-align: left;
+        border-bottom: 1px solid var(--border-glass);
+    }
+    
+    .sales-table th {
+        color: var(--text-muted);
+        font-weight: 600;
+    }
+    
+    .sales-table tr:hover {
+        background: rgba(255, 255, 255, 0.01);
+    }
+    
+    .product-list-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1rem 0;
+        border-bottom: 1px solid var(--border-glass);
+    }
+    .product-list-item:last-child {
+        border-bottom: none;
+    }
+    
+    .product-list-info {
+        display: flex;
+        gap: 1rem;
+        align-items: center;
+    }
+    .product-list-img {
+        width: 40px;
+        height: 40px;
+        border-radius: 6px;
+        object-fit: cover;
+        border: 1px solid var(--border-glass);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="seller-layout">
+    
+    <!-- Left Column: Metrics & Products -->
+    <div>
+        <h2 style="margin-bottom: 2rem; font-size: 2rem; background: var(--primary-grad); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Seller Dashboard</h2>
+        
+        <!-- Metrics -->
+        <div class="metric-grid">
+            <div class="card metric-card">
+                <div class="metric-icon sales">
+                    <i data-feather="shopping-cart" style="width: 24px; height: 24px;"></i>
+                </div>
+                <div>
+                    <span style="color: var(--text-muted); font-size: 0.85rem; display: block;">ITEMS SOLD</span>
+                    <strong id="metric-sold-count" style="font-size: 1.8rem; font-family: var(--font-heading);">0</strong>
+                </div>
+            </div>
+            
+            <div class="card metric-card">
+                <div class="metric-icon revenue">
+                    <i data-feather="dollar-sign" style="width: 24px; height: 24px;"></i>
+                </div>
+                <div>
+                    <span style="color: var(--text-muted); font-size: 0.85rem; display: block;">TOTAL REVENUE</span>
+                    <strong id="metric-revenue" style="font-size: 1.8rem; font-family: var(--font-heading); color: #ff007f;">₹0.00</strong>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Sales Log -->
+        <h3 style="margin-bottom: 1.5rem; font-size: 1.4rem;">Recent Orders Sold</h3>
+        <div class="card" style="padding: 0; overflow-x: auto;">
+            <table class="sales-table">
+                <thead>
+                    <tr>
+                        <th>Order</th>
+                        <th>Product</th>
+                        <th>Qty</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                        <th>Shipping Address</th>
+                    </tr>
+                </thead>
+                <tbody id="sales-log-body">
+                    <!-- Loaded via JS -->
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Inventory management -->
+        <h3 style="margin-top: 3rem; margin-bottom: 1.5rem; font-size: 1.4rem;">Your Active Listings</h3>
+        <div class="card" style="padding: 1.5rem 2rem;">
+            {% if not products %}
+                <p style="color: var(--text-muted); text-align: center; padding: 2rem 0;">You don't have any products listed yet. Use the form to list one!</p>
+            {% else %}
+                <div style="display: flex; flex-direction: column;">
+                    {% for prod in products %}
+                        <div class="product-list-item">
+                            <div class="product-list-info">
+                                {% if prod.image_url %}
+                                    <img class="product-list-img" src="{{ prod.image_url }}" alt="{{ prod.title }}">
+                                {% else %}
+                                    <div class="product-list-img" style="background:#10101b; display:flex; justify-content:center; align-items:center;">
+                                        <i data-feather="image" style="width:16px; height:16px; color:var(--text-muted);"></i>
+                                    </div>
+                                {% endif %}
+                                <div>
+                                    <strong style="font-size: 1.05rem; display: block;">{{ prod.title }}</strong>
+                                    <span style="color: var(--text-muted); font-size: 0.85rem;">Price: ₹{{ "%.2f"|format(prod.price) }} &bull; Stock: {{ prod.stock }}</span>
+                                </div>
+                            </div>
+                            
+                            <div style="display: flex; gap: 0.5rem;">
+                                <button class="btn btn-glass" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;" onclick="deleteProduct({{ prod.id }})">
+                                    <i data-feather="trash-2" style="width: 14px; height: 14px;"></i>
+                                    Delete
+                                </button>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Right Column: Add Product Form -->
+    <div>
+        <h3 style="margin-bottom: 2rem; font-size: 1.4rem;">List New Product</h3>
+        <div class="card" style="padding: 2rem;">
+            <form onsubmit="handleCreateProduct(event)">
+                <div class="form-group">
+                    <label for="prod-title">Product Title</label>
+                    <input type="text" id="prod-title" class="form-control" placeholder="e.g. Mechanical Keyboard" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="prod-category">Category</label>
+                    <select id="prod-category" class="form-control" required>
+                        <option value="">Select a Category</option>
+                        {% for cat in categories %}
+                            <option value="{{ cat.id }}">{{ cat.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="prod-price">Price (₹)</label>
+                    <input type="number" step="0.01" min="0.01" id="prod-price" class="form-control" placeholder="19.99" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="prod-stock">Initial Stock</label>
+                    <input type="number" min="1" id="prod-stock" class="form-control" placeholder="10" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="prod-image">Image URL (Optional)</label>
+                    <input type="text" id="prod-image" class="form-control" placeholder="e.g. /static/images/keyboard.png">
+                </div>
+                
+                <div class="form-group">
+                    <label for="prod-desc">Description</label>
+                    <textarea id="prod-desc" rows="4" class="form-control" placeholder="Explain the key details and features of this product..." required></textarea>
+                </div>
+                
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">
+                    Publish Listing
+                    <i data-feather="plus" style="width: 18px; height: 18px;"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+    
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    window.addEventListener('load', () => {
+        loadSalesData();
+    });
+
+    async function loadSalesData() {
+        try {
+            const res = await fetch('/api/orders/seller/items');
+            if (res.ok) {
+                const sales = await res.json();
+                
+                // Calculate metrics
+                let count = 0;
+                let revenue = 0.0;
+                
+                const tbody = document.getElementById('sales-log-body');
+                tbody.innerHTML = '';
+                
+                if (sales.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--text-muted); padding: 2rem;">No items sold yet.</td></tr>`;
+                } else {
+                    sales.forEach(sale => {
+                        count += sale.quantity;
+                        revenue += sale.total_revenue;
+                        
+                        const row = document.createElement('tr');
+                        
+                        // Formatted Date
+                        const dateObj = new Date(sale.created_at);
+                        const dateStr = dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+                        
+                        row.innerHTML = `
+                            <td><strong style="color: var(--text-muted);">#${sale.order_id}</strong><span style="font-size:0.75rem; display:block; color:var(--text-muted);">${dateStr}</span></td>
+                            <td><strong>${sale.product_title}</strong></td>
+                            <td>${sale.quantity}</td>
+                            <td><strong style="color:var(--text-main);">₹${sale.total_revenue.toFixed(2)}</strong></td>
+                            <td><span style="color:#00f2fe; font-weight:700; font-size:0.8rem; text-transform:uppercase;">${sale.status}</span></td>
+                            <td style="color:var(--text-muted); font-size:0.85rem; max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${sale.shipping_address}</td>
+                        `;
+                        tbody.appendChild(row);
+                    });
+                }
+                
+                document.getElementById('metric-sold-count').innerText = count;
+                document.getElementById('metric-revenue').innerText = `₹${revenue.toFixed(2)}`;
+            }
+        } catch (err) {
+            console.error(err);
+        }
+    }
+
+    async function handleCreateProduct(e) {
+        e.preventDefault();
+        
+        const title = document.getElementById('prod-title').value;
+        const categoryId = document.getElementById('prod-category').value;
+        const price = document.getElementById('prod-price').value;
+        const stock = document.getElementById('prod-stock').value;
+        const image = document.getElementById('prod-image').value;
+        const desc = document.getElementById('prod-desc').value;
+        
+        try {
+            const res = await fetch('/api/products', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    title: title,
+                    category_id: categoryId ? parseInt(categoryId) : null,
+                    price: parseFloat(price),
+                    stock: parseInt(stock),
+                    image_url: image || null,
+                    description: desc
+                })
+            });
+            
+            if (res.ok) {
+                showToast('Product listing published successfully!');
+                setTimeout(() => {
+                    window.location.reload();
+                }, 1000);
+            } else {
+                const err = await res.json();
+                showToast(err.detail || 'Could not publish listing', 'error');
+            }
+        } catch (err) {
+            console.error(err);
+            showToast('Network error, please try again.', 'error');
+        }
+    }
+
+    async function deleteProduct(id) {
+        if (!confirm('Are you sure you want to permanently delete this product listing?')) return;
+        try {
+            const res = await fetch(`/api/products/${id}`, {
+                method: 'DELETE'
+            });
+            if (res.ok) {
+                showToast('Product deleted successfully');
+                setTimeout(() => {
+                    window.location.reload();
+                }, 1000);
+            } else {
+                const err = await res.json();
+                showToast(err.detail || 'Could not delete product', 'error');
+            }
+        } catch (err) {
+            console.error(err);
+        }
+    }
+</script>
+{% endblock %}
